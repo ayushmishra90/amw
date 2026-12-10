@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6fb8">
+<title>AMW</title>
+<style>
+  :root { --blue:#0b6fb8; --dark:#0a3d62; --bg:#f2f6fa; --line:#dbe4ec; --red:#c0392b; --green:#1e8449; --orange:#b9770e; --grey:#5f6f7d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif; background:var(--bg); color:#17212b; font-size:16px; }
+  header { background:var(--blue); color:#fff; padding:10px 12px; display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:5; }
+  header h1 { font-size:18px; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header h1 small { font-weight:400; font-size:12px; opacity:.85; margin-left:6px; }
+  header button { background:rgba(255,255,255,.18); color:#fff; border:0; border-radius:8px; padding:7px 10px; font-size:14px; }
+  main { padding:12px 12px 84px; max-width:640px; margin:0 auto; }
+  nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); display:flex; z-index:5; }
+  nav button { flex:1; border:0; background:none; padding:10px 4px 12px; font-size:13px; color:var(--grey); }
+  nav button b { display:block; font-size:20px; line-height:22px; }
+  nav button.on { color:var(--blue); font-weight:600; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .tap { cursor:pointer; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; min-width:0; }
+  .name { font-weight:600; font-size:17px; }
+  .sub { color:var(--grey); font-size:14px; margin-top:2px; }
+  .hold { margin-top:6px; font-weight:600; color:var(--dark); }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; background:#e8eef4; color:var(--grey); margin:4px 4px 0 0; }
+  .badge.red { background:#fbe6e3; color:var(--red); }
+  .badge.green { background:#e2f3e8; color:var(--green); }
+  .badge.orange { background:#fcf0dc; color:var(--orange); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:8px; margin-bottom:10px; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stat b { display:block; font-size:20px; color:var(--dark); }
+  .stat span { font-size:12px; color:var(--grey); }
+  .chips { display:flex; gap:6px; margin-bottom:10px; }
+  .chips button { flex:1; border:1px solid var(--line); background:#fff; border-radius:20px; padding:8px 4px; font-size:14px; color:var(--grey); }
+  .chips button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  input, select, textarea { width:100%; font:inherit; padding:11px; border:1px solid #b8c6d3; border-radius:10px; background:#fff; margin-top:4px; }
+  label { display:block; font-size:14px; color:var(--grey); margin-top:10px; }
+  .btn { display:inline-block; border:0; border-radius:10px; padding:12px 16px; font:inherit; font-weight:600; background:var(--blue); color:#fff; text-decoration:none; text-align:center; cursor:pointer; }
+  .btn.full { width:100%; margin-top:14px; }
+  .btn.light { background:#e8eef4; color:var(--dark); }
+  .btn.wa { background:#1fa855; }
+  .btn.danger { background:#fbe6e3; color:var(--red); }
+  .btn.small { padding:7px 10px; font-size:14px; font-weight:500; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  h2 { font-size:16px; margin:16px 0 8px; color:var(--dark); }
+  .item-row { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:8px; align-items:end; margin-top:8px; }
+  .item-row .lbl { font-weight:600; padding-bottom:10px; }
+  .item-row .lbl small { display:block; font-weight:400; color:var(--grey); }
+  .empty { text-align:center; color:var(--grey); padding:30px 10px; }
+  #busy { position:fixed; inset:0; background:rgba(255,255,255,.6); z-index:20; display:flex; align-items:center; justify-content:center; font-weight:600; color:var(--blue); }
+  #toast { position:fixed; left:12px; right:12px; bottom:76px; background:#17212b; color:#fff; padding:12px 14px; border-radius:10px; z-index:30; text-align:center; }
+  #toast.err { background:var(--red); }
+  [hidden] { display:none !important; }
+  .login { max-width:360px; margin:40px auto 0; }
+  .login h1 { color:var(--blue); margin:0; font-size:34px; text-align:center; }
+  .login p { text-align:center; color:var(--grey); margin:4px 0 16px; }
+  .logrow { font-size:14px; border-bottom:1px solid var(--line); padding:8px 0; }
+  .logrow:last-child { border-bottom:0; }
+  .logrow b { color:var(--dark); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="busy" hidden>…</div>
+<div id="toast" hidden></div>
+<script>
+/* Paste the Web app URL from Apps Script (Deploy > Manage deployments) between the quotes. It ends in /exec. */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwKppiuJu-1FLhlOPYZxrOtn-t6Q2RRRJEL-wzfPzSJWHut0PRWOjorlj7dk2d7-MlCpg/exec';
+
+const L = {
+  en: {
+    plant:'Ayush Mineral Water', login:'Log in', name:'Name', pin:'PIN', logout:'Log out', back:'Back',
+    home:'Dabba', entry:'New entry', log:'Changes', admin:'Admin', loading:'Loading…', saved:'Saved', deleted:'Deleted',
+    holding:'Holding', udhaar:'Udhaar', all:'All', search:'Search name, mobile or address',
+    deposit:'Deposit held', noDeposit:'No deposit', since:'Since', days:'days', nothing:'Nothing to show',
+    known:'Known', notKnown:'Not known', mobile:'Mobile', address:'Address', note:'Note',
+    newCustomer:'New customer', editCustomer:'Edit customer', save:'Save', del:'Delete', edit:'Edit',
+    whatsapp:'WhatsApp reminder', call:'Call', history:'History', noHistory:'No entries yet',
+    pickCustomer:'Choose customer', date:'Date', given:'Given', returned:'Returned', has:'has',
+    water:'Water', refills:'Refills (count)', waterAmount:'Water amount ₹', paid:'Paid now ₹',
+    depositSec:'Deposit', depositTaken:'Deposit taken ₹', depositRefunded:'Deposit refunded ₹',
+    editEntry:'Edit entry', by:'by', gave:'Gave', got:'Returned', refillWord:'refill(s)', waterWord:'water', paidWord:'paid',
+    depTakenWord:'deposit taken', depRefWord:'deposit refunded', emptyEntry:'Fill at least one thing',
+    confirmDelEntry:'Delete this entry?', confirmDelCustomer:'Delete this customer and hide all their entries?',
+    users:'Users', addUser:'Add user', role:'Role', staff:'Staff', adminRole:'Admin', active:'Active', inactive:'Off',
+    newPin:'New PIN (leave empty to keep)', pin46:'PIN (4 to 6 digits)', items:'Dabba and item types', addItem:'Add type',
+    nameEn:'Name in English', nameHi:'Name in Hindi', turnOff:'Turn off', turnOn:'Turn on',
+    advance:'Advance', pending:'Udhaar pending', out:'out',
+    AUTH:'Please log in again', BAD_LOGIN:'Wrong name or PIN', LOCKED:'Too many wrong tries. Wait 15 minutes.',
+    NOT_ALLOWED:'Only the admin can do this', DUP_MOBILE:'A customer with this mobile number already exists',
+    NO_CUSTOMER:'Customer not found', BAD_DATE:'Date is not correct', BAD_NUMBER:'A number is not correct',
+    BAD_MOBILE:'Mobile number must be 10 digits', NOT_FOUND:'Not found. Someone may have deleted it.',
+    LAST_ADMIN:'At least one admin must stay active', NAME_REQUIRED:'Name is required', PIN_FORMAT:'PIN must be 4 to 6 digits',
+    DUP_USER:'This user name already exists', DUP_ITEM:'This type already exists',
+    NOT_SETUP:'Sheet is not set up. Run AMW > Set up sheet.', ERR:'Could not do it. Check internet and try again.'
+  },
+  hi: {
+    plant:'आयुष मिनरल वाटर', login:'लॉग इन', name:'नाम', pin:'पिन', logout:'लॉग आउट', back:'वापस',
+    home:'डब्बा', entry:'नई एंट्री', log:'बदलाव', admin:'एडमिन', loading:'लोड हो रहा है…', saved:'सेव हो गया', deleted:'हटा दिया',
+    holding:'डब्बा पास है', udhaar:'उधार', all:'सभी', search:'नाम, मोबाइल या पता खोजें',
+    deposit:'जमा राशि', noDeposit:'डिपॉजिट नहीं', since:'कब से', days:'दिन', nothing:'कुछ नहीं है',
+    known:'जान-पहचान', notKnown:'नया ग्राहक', mobile:'मोबाइल', address:'पता', note:'नोट',
+    newCustomer:'नया ग्राहक', editCustomer:'ग्राहक बदलें', save:'सेव करें', del:'हटाएं', edit:'बदलें',
+    whatsapp:'व्हाट्सएप रिमाइंडर', call:'कॉल', history:'पुरानी एंट्री', noHistory:'अभी कोई एंट्री नहीं',
+    pickCustomer:'ग्राहक चुनें', date:'तारीख', given:'दिया', returned:'वापस आया', has:'पास है',
+    water:'पानी', refills:'रिफिल (गिनती)', waterAmount:'पानी की रकम ₹', paid:'अभी दिया ₹',
+    depositSec:'डिपॉजिट', depositTaken:'डिपॉजिट लिया ₹', depositRefunded:'डिपॉजिट लौटाया ₹',
+    editEntry:'एंट्री बदलें', by:'द्वारा', gave:'दिया', got:'वापस आया', refillWord:'रिफिल', waterWord:'पानी', paidWord:'मिला',
+    depTakenWord:'डिपॉजिट लिया', depRefWord:'डिपॉजिट लौटाया', emptyEntry:'कम से कम एक चीज़ भरें',
+    confirmDelEntry:'यह एंट्री हटाएं?', confirmDelCustomer:'यह ग्राहक और उसकी सभी एंट्री हटाएं?',
+    users:'यूज़र', addUser:'यूज़र जोड़ें', role:'रोल', staff:'स्टाफ', adminRole:'एडमिन', active:'चालू', inactive:'बंद',
+    newPin:'नया पिन (खाली छोड़ें तो वही रहेगा)', pin46:'पिन (4 से 6 अंक)', items:'डब्बा और सामान के प्रकार', addItem:'प्रकार जोड़ें',
+    nameEn:'अंग्रेज़ी में नाम', nameHi:'हिंदी में नाम', turnOff:'बंद करें', turnOn:'चालू करें',
+    advance:'एडवांस', pending:'उधार बाकी', out:'बाहर',
+    AUTH:'कृपया फिर से लॉग इन करें', BAD_LOGIN:'नाम या पिन गलत है', LOCKED:'बहुत बार गलत पिन। 15 मिनट रुकें।',
+    NOT_ALLOWED:'यह सिर्फ एडमिन कर सकता है', DUP_MOBILE:'इस मोबाइल नंबर का ग्राहक पहले से है',
+    NO_CUSTOMER:'ग्राहक नहीं मिला', BAD_DATE:'तारीख सही नहीं है', BAD_NUMBER:'कोई संख्या सही नहीं है',
+    BAD_MOBILE:'मोबाइल नंबर 10 अंक का होना चाहिए', NOT_FOUND:'नहीं मिला। शायद किसी ने हटा दिया।',
+    LAST_ADMIN:'कम से कम एक एडमिन चालू रहना चाहिए', NAME_REQUIRED:'नाम ज़रूरी है', PIN_FORMAT:'पिन 4 से 6 अंक का हो',
+    DUP_USER:'यह यूज़र नाम पहले से है', DUP_ITEM:'यह प्रकार पहले से है',
+    NOT_SETUP:'शीट सेट नहीं है। AMW > Set up sheet चलाएं।', ERR:'नहीं हो पाया। इंटरनेट जांचें और फिर कोशिश करें।'
+  }
+};
+
+function store(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+  } catch (e) {}
+  return null;
+}
+
+let lang = store('amw_lang') === 'hi' ? 'hi' : 'en';
+let token = store('amw_token') || '';
+let user = null, D = null, stats = {};
+let view = { name: 'home', p: {} }, nav = [];
+let filter = 'holding', q = '', pickQ = '';
+let logRows = null, adminUsers = null, adminEdit = -1, formItems = [];
+let pending = 0, toastTimer = 0;
+
+const $ = id => document.getElementById(id);
+const t = k => L[lang][k] || L.en[k] || k;
+const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => '₹' + (Math.round(n * 100) / 100).toLocaleString('en-IN');
+const fdate = d => { const p = String(d).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; };
+function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+const daysSince = d => Math.max(0, Math.round((Date.parse(today()) - Date.parse(d)) / 864e5));
+
+function toast(msg, err) {
+  const el = $('toast');
+  el.textContent = msg; el.className = err ? 'err' : ''; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, err ? 4500 : 2000);
+}
+
+function call(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    pending++; $('busy').hidden = false; $('busy').textContent = t('loading');
+    const done = () => { pending--; if (pending <= 0) { pending = 0; $('busy').hidden = true; } };
+    send(fn, args)
+      .then(r => { done(); resolve(r ? JSON.parse(r) : null); })
+      .catch(e => {
+        done();
+        const m = String((e && e.message) || e).match(/[A-Z]+(_[A-Z]+)*/g) || [];
+        const code = m.filter(c => L.en[c])[0] || 'ERR';
+        if (code === 'AUTH') { doLogout(true); toast(t('AUTH'), true); }
+        else toast(t(code), true);
+        reject(e);
+      });
+  });
+}
+
+/* Inside Google the page talks to the script directly; hosted elsewhere it posts to API_URL. */
+function send(fn, args) {
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  }
+  if (!API_URL) return Promise.reject(new Error('NOT_SETUP'));
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(r => r.json())
+    .then(j => { if (!j.ok) throw new Error(j.error); return j.r; });
+}
+
+/* ---------- Data ---------- */
+
+function setData(d) {
+  D = d;
+  const by = {};
+  D.customers.forEach(c => { by[c.id] = { c: c, hold: {}, total: 0, since: '', deposit: 0, udhaar: 0, entries: [] }; });
+  const es = D.entries.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  es.forEach(e => {
+    const s = by[e.customerId];
+    if (!s) return;
+    s.entries.push(e);
+    const before = s.total;
+    for (const k in e.items) s.hold[k] = (s.hold[k] || 0) + e.items[k][0] - e.items[k][1];
+    s.total = Object.keys(s.hold).reduce((n, k) => n + Math.max(0, s.hold[k]), 0);
+    if (before <= 0 && s.total > 0) s.since = e.date;
+    if (s.total <= 0) s.since = '';
+    s.deposit += e.depositTaken - e.depositRefunded;
+    s.udhaar += e.waterAmount - e.paid;
+  });
+  stats = by;
+}
+
+function itemName(k) {
+  const it = D.items.filter(i => i.key === k)[0];
+  if (!it) return k;
+  return lang === 'hi' && it.nameHi ? it.nameHi : it.nameEn;
+}
+
+const holdText = s => Object.keys(s.hold).filter(k => s.hold[k] > 0).map(k => s.hold[k] + ' ' + itemName(k)).join(' · ');
+
+/* ---------- Navigation ---------- */
+
+function go(name, p) { nav.push(view); view = { name: name, p: p || {} }; render(); window.scrollTo(0, 0); }
+function back() { view = nav.pop() || { name: 'home', p: {} }; render(); }
+function tab(name) {
+  nav = []; view = { name: name, p: {} };
+  if (name === 'log') { logRows = null; call('getLog', token).then(r => { logRows = r || []; render(); }).catch(() => {}); }
+  if (name === 'admin') { adminUsers = null; adminEdit = -1; call('getAdmin', token).then(r => { adminUsers = r.users; render(); }).catch(() => {}); }
+  if (name === 'pick') pickQ = '';
+  render(); window.scrollTo(0, 0);
+}
+function setLang() { lang = lang === 'en' ? 'hi' : 'en'; store('amw_lang', lang); render(); }
+
+function doLogout(silent) {
+  token = ''; user = null; D = null; store('amw_token', null);
+  nav = []; view = { name: 'home', p: {} };
+  render();
+}
+
+function render() {
+  const app = $('app');
+  if (!user || !D) { app.innerHTML = vLogin(); return; }
+  const views = { home: vHome, cust: vCust, custForm: vCustForm, pick: vPick, entry: vEntry, log: vLog, admin: vAdmin };
+  const titles = { cust: '', custForm: view.p.id ? t('editCustomer') : t('newCustomer'), pick: t('pickCustomer'), entry: view.p.entryId ? t('editEntry') : t('entry') };
+  const top = nav.length
+    ? `<button onclick="back()">‹ ${t('back')}</button><h1>${esc(titles[view.name] || '')}</h1>`
+    : `<h1>AMW<small>${esc(user.name)}</small></h1>`;
+  const nb = (name, icon, label) => `<button class="${view.name === name && !nav.length ? 'on' : ''}" onclick="tab('${name}')"><b>${icon}</b>${label}</button>`;
+  app.innerHTML = `<header>${top}<button onclick="setLang()">${lang === 'en' ? 'हिंदी' : 'English'}</button>${nav.length ? '' : `<button onclick="doLogout()">${t('logout')}</button>`}</header>
+    <main>${(views[view.name] || vHome)()}</main>
+    <nav>${nb('home', '☰', t('home'))}${nb('pick', '＋', t('entry'))}${nb('log', '↻', t('log'))}${user.role === 'admin' ? nb('admin', '⚙', t('admin')) : ''}</nav>`;
+  if (view.name === 'home') drawList();
+  if (view.name === 'pick') drawPick();
+}
+
+/* ---------- Login ---------- */
+
+function vLogin() {
+  if (token && !user) return `<div class="empty">${t('loading')}</div>`;
+  return `<main><div class="login">
+    <h1>AMW</h1><p>${t('plant')}</p>
+    <div class="card">
+      <label>${t('name')}<input id="l_name" autocomplete="username" value="${esc(store('amw_name') || '')}"></label>
+      <label>${t('pin')}<input id="l_pin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></label>
+      <button class="btn full" onclick="doLogin()">${t('login')}</button>
+    </div>
+    <div style="text-align:center"><button class="btn light small" onclick="setLang()">${lang === 'en' ? 'हिंदी' : 'English'}</button></div>
+  </div></main>`;
+}
+
+function doLogin() {
+  const name = $('l_name').value.trim(), pin = $('l_pin').value.trim();
+  if (!name || !pin) return;
+  call('login', name, pin).then(r => {
+    token = r.token; user = r.user; store('amw_token', token); store('amw_name', user.name);
+    setData(r.data); tab('home');
+  }).catch(() => {});
+}
+
+/* ---------- Home: who has our dabba ---------- */
+
+function vHome() {
+  const tot = {}; let dep = 0, udh = 0;
+  Object.values(stats).forEach(s => {
+    for (const k in s.hold) if (s.hold[k] > 0) tot[k] = (tot[k] || 0) + s.hold[k];
+    dep += s.deposit; if (s.udhaar > 0) udh += s.udhaar;
+  });
+  const cards = D.items.filter(i => i.active || tot[i.key]).map(i => `<div class="stat"><b>${tot[i.key] || 0}</b><span>${esc(itemName(i.key))} ${t('out')}</span></div>`).join('');
+  const chip = (f, label) => `<button class="${filter === f ? 'on' : ''}" onclick="filter='${f}';render()">${label}</button>`;
+  return `<div class="stats">${cards}<div class="stat"><b>${money(dep)}</b><span>${t('deposit')}</span></div><div class="stat"><b>${money(udh)}</b><span>${t('pending')}</span></div></div>
+    <div class="chips">${chip('holding', t('holding'))}${chip('udhaar', t('udhaar'))}${chip('all', t('all'))}</div>
+    <input id="q" type="search" placeholder="${t('search')}" value="${esc(q)}" oninput="q=this.value;drawList()" style="margin:0 0 10px">
+    <div id="list"></div>`;
+}
+
+function matches(s, text) {
+  const qq = text.trim().toLowerCase();
+  return !qq || (s.c.name + ' ' + s.c.mobile + ' ' + s.c.address).toLowerCase().indexOf(qq) >= 0;
+}
+
+function custCard(s, action) {
+  const h = holdText(s);
+  let badges = '';
+  if (s.total > 0) badges += s.deposit > 0 ? `<span class="badge green">${t('deposit')} ${money(s.deposit)}</span>` : `<span class="badge red">${t('noDeposit')}</span>`;
+  else if (s.deposit > 0) badges += `<span class="badge green">${t('deposit')} ${money(s.deposit)}</span>`;
+  if (s.udhaar > 0) badges += `<span class="badge orange">${t('udhaar')} ${money(s.udhaar)}</span>`;
+  if (s.udhaar < 0) badges += `<span class="badge">${t('advance')} ${money(-s.udhaar)}</span>`;
+  return `<div class="card tap" onclick="${action}('${esc(s.c.id)}')">
+    <div class="name">${esc(s.c.name)}</div>
+    <div class="sub">${esc(s.c.mobile)}${s.c.mobile && s.c.address ? ' · ' : ''}${esc(s.c.address)}</div>
+    ${h ? `<div class="hold">${esc(h)}</div>` : ''}
+    ${s.since ? `<div class="sub">${t('since')} ${fdate(s.since)} (${daysSince(s.since)} ${t('days')})</div>` : ''}
+    ${badges}</div>`;
+}
+
+function drawList() {
+  let a = Object.values(stats).filter(s => matches(s, q));
+  if (filter === 'holding') { a = a.filter(s => s.total > 0); a.sort((x, y) => x.since < y.since ? -1 : x.since > y.since ? 1 : 0); }
+  else if (filter === 'udhaar') { a = a.filter(s => s.udhaar > 0); a.sort((x, y) => y.udhaar - x.udhaar); }
+  else a.sort((x, y) => x.c.name.localeCompare(y.c.name));
+  $('list').innerHTML = a.length ? a.map(s => custCard(s, 'openCust')).join('') : `<div class="empty">${t('nothing')}</div>`;
+}
+
+function openCust(id) { go('cust', { id: id }); }
+
+/* ---------- Customer page ---------- */
+
+function describe(e) {
+  const parts = [];
+  for (const k in e.items) {
+    if (e.items[k][0]) parts.push(`${t('gave')} ${e.items[k][0]} ${itemName(k)}`);
+    if (e.items[k][1]) parts.push(`${t('got')} ${e.items[k][1]} ${itemName(k)}`);
+  }
+  if (e.refills) parts.push(`${e.refills} ${t('refillWord')}`);
+  if (e.waterAmount) parts.push(`${t('waterWord')} ${money(e.waterAmount)}`);
+  if (e.paid) parts.push(`${t('paidWord')} ${money(e.paid)}`);
+  if (e.depositTaken) parts.push(`${t('depTakenWord')} ${money(e.depositTaken)}`);
+  if (e.depositRefunded) parts.push(`${t('depRefWord')} ${money(e.depositRefunded)}`);
+  return parts.join(', ');
+}
+
+function waNumber(m) { const d = String(m).replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; }
+
+function waText(s) {
+  const h = Object.keys(s.hold).filter(k => s.hold[k] > 0).map(k => s.hold[k] + ' ' + itemName(k)).join(', ');
+  if (lang === 'hi') {
+    return `नमस्ते ${s.c.name} जी, आयुष मिनरल वाटर (AMW) की तरफ से।` +
+      (h ? ` आपके पास हमारा यह सामान है: ${h}। कृपया खाली होने पर लौटा दें।` : '') +
+      (s.udhaar > 0 ? ` बकाया रकम: ${money(s.udhaar)}।` : '') + ' धन्यवाद।';
+  }
+  return `Namaste ${s.c.name}, this is Ayush Mineral Water (AMW).` +
+    (h ? ` You have these with you: ${h}. Please return them when empty.` : '') +
+    (s.udhaar > 0 ? ` Pending amount: ${money(s.udhaar)}.` : '') + ' Thank you.';
+}
+
+function vCust() {
+  const s = stats[view.p.id];
+  if (!s) return `<div class="empty">${t('NOT_FOUND')}</div>`;
+  const c = s.c, h = holdText(s);
+  const contact = c.mobile ? `<a class="btn wa small" target="_blank" href="https://wa.me/${waNumber(c.mobile)}?text=${encodeURIComponent(waText(s))}">${t('whatsapp')}</a>
+      <a class="btn light small" target="_blank" href="tel:${esc(c.mobile)}">${t('call')}</a>` : '';
+  const hist = s.entries.slice().reverse().map(e => `<div class="card tap" onclick="go('entry',{custId:'${esc(c.id)}',entryId:'${esc(e.id)}'})">
+      <div class="row"><b class="grow">${fdate(e.date)}</b><span class="sub">${t('by')} ${esc(e.updatedBy || e.createdBy)}</span></div>
+      <div>${esc(describe(e))}</div>${e.note ? `<div class="sub">${esc(e.note)}</div>` : ''}</div>`).join('');
+  return `<div class="card">
+      <div class="row"><div class="name grow">${esc(c.name)}</div><span class="badge ${c.known === 'No' ? 'orange' : ''}">${c.known === 'No' ? t('notKnown') : t('known')}</span></div>
+      <div class="sub">${esc(c.mobile)}</div><div class="sub">${esc(c.address)}</div>${c.note ? `<div class="sub">${esc(c.note)}</div>` : ''}
+      <div class="row" style="margin-top:10px">${contact}<button class="btn light small" onclick="go('custForm',{id:'${esc(c.id)}'})">${t('edit')}</button></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b style="font-size:15px">${esc(h || '0')}</b><span>${t('holding')}${s.since ? ' · ' + daysSince(s.since) + ' ' + t('days') : ''}</span></div>
+      <div class="stat"><b>${money(s.deposit)}</b><span>${t('deposit')}</span></div>
+      <div class="stat"><b>${money(Math.abs(s.udhaar))}</b><span>${s.udhaar < 0 ? t('advance') : t('pending')}</span></div>
+    </div>
+    <button class="btn full" style="margin-top:0" onclick="go('entry',{custId:'${esc(c.id)}'})">＋ ${t('entry')}</button>
+    <h2>${t('history')}</h2>${hist || `<div class="empty">${t('noHistory')}</div>`}`;
+}
+
+/* ---------- Customer form ---------- */
+
+function vCustForm() {
+  const c = view.p.id && stats[view.p.id] ? stats[view.p.id].c : { name: view.p.name || '', mobile: '', address: '', known: 'Yes', note: '' };
+  return `<div class="card">
+      <label>${t('name')}<input id="c_name" value="${esc(c.name)}"></label>
+      <label>${t('mobile')}<input id="c_mobile" type="tel" inputmode="numeric" maxlength="13" value="${esc(c.mobile)}"></label>
+      <label>${t('address')}<input id="c_address" value="${esc(c.address)}"></label>
+      <label>${t('known')}?<select id="c_known"><option value="Yes"${c.known !== 'No' ? ' selected' : ''}>${t('known')}</option><option value="No"${c.known === 'No' ? ' selected' : ''}>${t('notKnown')}</option></select></label>
+      <label>${t('note')}<input id="c_note" value="${esc(c.note)}"></label>
+      <button class="btn full" onclick="saveCust()">${t('save')}</button>
+      ${view.p.id && user.role === 'admin' ? `<button class="btn danger full" onclick="delCust()">${t('del')}</button>` : ''}
+    </div>`;
+}
+
+function saveCust() {
+  const c = { id: view.p.id || '', name: $('c_name').value.trim(), mobile: $('c_mobile').value.trim(), address: $('c_address').value.trim(), known: $('c_known').value, note: $('c_note').value.trim() };
+  if (!c.name) return toast(t('NAME_REQUIRED'), true);
+  const digits = c.mobile.replace(/\D/g, '');
+  if (digits && digits.length < 10) return toast(t('BAD_MOBILE'), true);
+  call('saveCustomer', token, c).then(r => {
+    setData(r.data); toast(t('saved'));
+    if (view.p.id) return back();
+    nav = [{ name: 'home', p: {} }, { name: 'cust', p: { id: r.result } }];
+    view = { name: 'entry', p: { custId: r.result } };
+    render();
+  }).catch(() => {});
+}
+
+function delCust() {
+  if (!confirm(t('confirmDelCustomer'))) return;
+  call('deleteCustomer', token, view.p.id).then(r => { setData(r.data); toast(t('deleted')); tab('home'); }).catch(() => {});
+}
+
+/* ---------- Pick customer for a new entry ---------- */
+
+function vPick() {
+  return `<input id="pq" type="search" placeholder="${t('search')}" value="${esc(pickQ)}" oninput="pickQ=this.value;drawPick()" style="margin:0 0 10px">
+    <button class="btn light full" style="margin:0 0 10px" onclick="go('custForm',{name:pickQ.trim()})">＋ ${t('newCustomer')}</button>
+    <div id="plist"></div>`;
+}
+
+function drawPick() {
+  const a = Object.values(stats).filter(s => matches(s, pickQ)).sort((x, y) => x.c.name.localeCompare(y.c.name)).slice(0, 60);
+  $('plist').innerHTML = a.length ? a.map(s => custCard(s, 'pickCust')).join('') : `<div class="empty">${t('nothing')}</div>`;
+}
+
+function pickCust(id) { go('entry', { custId: id }); }
+
+/* ---------- Entry form ---------- */
+
+function vEntry() {
+  const s = stats[view.p.custId];
+  if (!s) return `<div class="empty">${t('NOT_FOUND')}</div>`;
+  const e = view.p.entryId ? s.entries.filter(x => x.id === view.p.entryId)[0] : null;
+  if (view.p.entryId && !e) return `<div class="empty">${t('NOT_FOUND')}</div>`;
+  const v = n => n ? n : '';
+  formItems = D.items.filter(i => i.active || s.hold[i.key] > 0 || (e && e.items[i.key])).map(i => i.key);
+  const rows = formItems.map(k => {
+    const p = (e && e.items[k]) || [0, 0];
+    return `<div class="item-row"><div class="lbl">${esc(itemName(k))}<small>${t('has')}: ${s.hold[k] || 0}</small></div>
+      <label style="margin:0">${t('given')}<input id="f_o_${esc(k)}" type="number" inputmode="numeric" min="0" value="${v(p[0])}"></label>
+      <label style="margin:0">${t('returned')}<input id="f_i_${esc(k)}" type="number" inputmode="numeric" min="0" value="${v(p[1])}"></label></div>`;
+  }).join('');
+  return `<div class="card">
+      <div class="name">${esc(s.c.name)}</div><div class="sub">${esc(s.c.mobile)} ${s.c.known === 'No' ? '· ' + t('notKnown') : ''}</div>
+      <span class="badge">${t('deposit')} ${money(s.deposit)}</span><span class="badge">${s.udhaar < 0 ? t('advance') : t('pending')} ${money(Math.abs(s.udhaar))}</span>
+      <label>${t('date')}<input id="f_date" type="date" value="${esc(e ? e.date : today())}"></label>
+      ${rows}
+      <h2>${t('water')}</h2>
+      <label>${t('refills')}<input id="f_refills" type="number" inputmode="numeric" min="0" value="${v(e && e.refills)}"></label>
+      <div class="two">
+        <label>${t('waterAmount')}<input id="f_water" type="number" inputmode="decimal" min="0" value="${v(e && e.waterAmount)}"></label>
+        <label>${t('paid')}<input id="f_paid" type="number" inputmode="decimal" min="0" value="${v(e && e.paid)}"></label>
+      </div>
+      <h2>${t('depositSec')}</h2>
+      <div class="two">
+        <label>${t('depositTaken')}<input id="f_dt" type="number" inputmode="decimal" min="0" value="${v(e && e.depositTaken)}"></label>
+        <label>${t('depositRefunded')}<input id="f_dr" type="number" inputmode="decimal" min="0" value="${v(e && e.depositRefunded)}"></label>
+      </div>
+      <label>${t('note')}<input id="f_note" value="${esc(e ? e.note : '')}"></label>
+      <button class="btn full" onclick="saveEntryForm()">${t('save')}</button>
+      ${e && user.role === 'admin' ? `<button class="btn danger full" onclick="delEntry()">${t('del')}</button>` : ''}
+      ${e ? `<div class="sub" style="margin-top:10px">${t('by')} ${esc(e.createdBy)} · ${esc(e.createdAt)}</div>` : ''}
+    </div>`;
+}
+
+function saveEntryForm() {
+  const n = id => { const x = parseFloat($(id).value); return isFinite(x) && x > 0 ? x : 0; };
+  const e = {
+    id: view.p.entryId || '', customerId: view.p.custId, date: $('f_date').value,
+    refills: n('f_refills'), waterAmount: n('f_water'), paid: n('f_paid'),
+    depositTaken: n('f_dt'), depositRefunded: n('f_dr'), note: $('f_note').value.trim(), items: {}
+  };
+  let any = e.refills || e.waterAmount || e.paid || e.depositTaken || e.depositRefunded || e.note;
+  formItems.forEach(k => { const o = n('f_o_' + k), i = n('f_i_' + k); if (o || i) { e.items[k] = [o, i]; any = true; } });
+  if (!e.date) return toast(t('BAD_DATE'), true);
+  if (!any) return toast(t('emptyEntry'), true);
+  call('saveEntry', token, e).then(r => {
+    setData(r.data); toast(t('saved'));
+    nav = [{ name: 'home', p: {} }]; view = { name: 'cust', p: { id: e.customerId } };
+    render(); window.scrollTo(0, 0);
+  }).catch(() => {});
+}
+
+function delEntry() {
+  if (!confirm(t('confirmDelEntry'))) return;
+  call('deleteEntry', token, view.p.entryId).then(r => { setData(r.data); toast(t('deleted')); back(); }).catch(() => {});
+}
+
+/* ---------- Change log ---------- */
+
+function vLog() {
+  if (!logRows) return `<div class="empty">${t('loading')}</div>`;
+  if (!logRows.length) return `<div class="empty">${t('nothing')}</div>`;
+  return `<div class="card">${logRows.map(r => `<div class="logrow"><b>${esc(r.user)}</b> · ${esc(r.action)} ${esc(r.what)} <span class="sub">· ${esc(r.time)}</span><div>${esc(r.details)}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- Admin ---------- */
+
+function vAdmin() {
+  if (user.role !== 'admin') return '';
+  if (!adminUsers) return `<div class="empty">${t('loading')}</div>`;
+  const roleSel = (id, role) => `<select id="${id}"><option value="staff"${role !== 'admin' ? ' selected' : ''}>${t('staff')}</option><option value="admin"${role === 'admin' ? ' selected' : ''}>${t('adminRole')}</option></select>`;
+  const users = adminUsers.map((u, i) => `<div class="logrow">
+      <div class="row"><b class="grow">${esc(u.name)}</b><span class="badge">${u.role === 'admin' ? t('adminRole') : t('staff')}</span>
+      <span class="badge ${u.active ? 'green' : 'red'}">${u.active ? t('active') : t('inactive')}</span>
+      <button class="btn light small" onclick="adminEdit=${adminEdit === i ? -1 : i};render()">${t('edit')}</button></div>
+      ${adminEdit === i ? `<label>${t('newPin')}<input id="u_pin" inputmode="numeric" maxlength="6"></label>
+        <label>${t('role')}${roleSel('u_role', u.role)}</label>
+        <label>${t('active')}<select id="u_active"><option value="1"${u.active ? ' selected' : ''}>${t('active')}</option><option value="0"${u.active ? '' : ' selected'}>${t('inactive')}</option></select></label>
+        <button class="btn full" onclick="saveUserEdit(${i})">${t('save')}</button>` : ''}
+    </div>`).join('');
+  const items = D.items.map((it, i) => `<div class="logrow"><div class="row"><b class="grow">${esc(it.nameEn)}${it.nameHi ? ' / ' + esc(it.nameHi) : ''}</b>
+      <span class="badge ${it.active ? 'green' : 'red'}">${it.active ? t('active') : t('inactive')}</span>
+      <button class="btn light small" onclick="toggleItem(${i})">${it.active ? t('turnOff') : t('turnOn')}</button></div></div>`).join('');
+  return `<h2 style="margin-top:0">${t('users')}</h2><div class="card">${users}</div>
+    <div class="card"><b>${t('addUser')}</b>
+      <label>${t('name')}<input id="nu_name"></label>
+      <label>${t('pin46')}<input id="nu_pin" inputmode="numeric" maxlength="6"></label>
+      <label>${t('role')}${roleSel('nu_role', 'staff')}</label>
+      <button class="btn full" onclick="addUser()">${t('addUser')}</button></div>
+    <h2>${t('items')}</h2><div class="card">${items}</div>
+    <div class="card"><b>${t('addItem')}</b>
+      <label>${t('nameEn')}<input id="ni_en"></label>
+      <label>${t('nameHi')}<input id="ni_hi"></label>
+      <button class="btn full" onclick="addItem()">${t('addItem')}</button></div>`;
+}
+
+function saveUserEdit(i) {
+  const u = adminUsers[i];
+  call('saveUser', token, { orig: u.name, pin: $('u_pin').value.trim(), role: $('u_role').value, active: $('u_active').value === '1' })
+    .then(r => { adminUsers = r.result; adminEdit = -1; setData(r.data); toast(t('saved')); render(); }).catch(() => {});
+}
+
+function addUser() {
+  const name = $('nu_name').value.trim(), pin = $('nu_pin').value.trim();
+  if (!name) return toast(t('NAME_REQUIRED'), true);
+  if (!/^\d{4,6}$/.test(pin)) return toast(t('PIN_FORMAT'), true);
+  call('saveUser', token, { name: name, pin: pin, role: $('nu_role').value })
+    .then(r => { adminUsers = r.result; setData(r.data); toast(t('saved')); render(); }).catch(() => {});
+}
+
+function toggleItem(i) {
+  const it = D.items[i];
+  call('saveItem', token, { key: it.key, nameEn: it.nameEn, nameHi: it.nameHi, active: !it.active })
+    .then(r => { setData(r.data); toast(t('saved')); render(); }).catch(() => {});
+}
+
+function addItem() {
+  const en = $('ni_en').value.trim();
+  if (!en) return toast(t('NAME_REQUIRED'), true);
+  call('saveItem', token, { nameEn: en, nameHi: $('ni_hi').value.trim() })
+    .then(r => { setData(r.data); toast(t('saved')); render(); }).catch(() => {});
+}
+
+/* ---------- Start ---------- */
+
+render();
+if (token) {
+  call('getData', token).then(r => { user = r.user; setData(r.data); render(); }).catch(() => { if (!user) { token = ''; render(); } });
+}
+</script>
+</body>
+</html>
